@@ -3,19 +3,22 @@
     {
       "id": 1,
       "file_name": "car_001.jpg",
-      "width": 1920,
-      "height": 1080
+      "height": "1080"
     },
     {
       "id": 2,
       "file_name": "car_002.jpg",
       "width": 1280,
       "height": 720
+    },
+    {
+      "file_name": "car_003.jpg",
+      "width": 1280,
+      "height": 720
     }
   ],
   "annotations": [
     {
-      "id": 1,
       "image_id": 1,
       "bbox": [100, 200]
     },
@@ -25,18 +28,17 @@
       "bbox": [1000, 200, 200, 700]
     },
     {
-      "id": 12,
       "image_id": 999,
       "bbox": [10, 20, 100, 50]
     },
     {
       "id": 15,
-      "image_id": 1,
+      "image_id": 2,
       "bbox": "oops"
     },
     {
       "id": 16,
-      "image_id": 1,
+      "image_id": 3,
       "bbox": [10, 18, "p", "s"]
     },
     {
