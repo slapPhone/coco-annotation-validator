@@ -4,7 +4,7 @@ from read_coco import load_coco
 def test_valid_coco():
     data = {
         "images": [
-            {"id": 1, "width": 1920, "height": 1080}
+            {"id": 1, "file_name": "car_001.jpg", "width": 1920, "height": 1080}
         ],
         "annotations": [
             {"id": 10, "image_id": 1, "bbox": [100, 200, 400, 300]}
@@ -42,23 +42,19 @@ def test_missing_image():
 
     assert f"Ошибка: аннотация {data["annotations"][0]["id"]} ссылается на несуществующее изображение {data["annotations"][0]["image_id"]}" in errors
 
-def test_load_coco_file_missing(capsys):
+def test_load_coco_file_missing():
     path = "missing.json"
-    data = load_coco(path)
-
-    captered = capsys.readouterr()
+    data, error = load_coco(path)
 
     assert data is None
-    assert f"Ошибка: файл {path} не найден" in captered.out
+    assert error == f"Ошибка: файл {path} не найден"
 
-def test_load_coco_file_broken(capsys):
+def test_load_coco_file_broken():
     path = "broken.json"
-    data = load_coco(path)
-
-    captered = capsys.readouterr()
+    data, error = load_coco(path)
 
     assert data is None
-    assert f"Ошибка: файл {path} поврежден" in captered.out
+    assert error == f"Ошибка: файл {path} поврежден"
 
 def test_missing_annotation_id():
     data = {
@@ -84,8 +80,8 @@ def test_missing_annotation_id():
 
     errors = validate_coco(data)
 
-    assert f"Ошибка: аннотация не имеет ключ id, индекс: 0" in errors
-    assert f"Ошибка: у аннотации не указано значение id, индекс: 1" in errors
+    assert f"Ошибка: некорректная структура json файла - аннотация не имеет ключ <id> с индексом: 0" in errors
+    assert f"Ошибка: аннотация не имеет значение ключа <id>, индекс: 1" in errors
     assert f"Ошибка: аннотация 0 содержит некорректный Bounding Box" in errors
 
 def test_missing_image_width():
@@ -93,6 +89,11 @@ def test_missing_image_width():
         "images": [
             {
             "id": 1,
+            "height": 1080
+            },
+            {
+            "id": 2,
+            "width": [],
             "height": 1080
             }
         ],
@@ -107,7 +108,8 @@ def test_missing_image_width():
 
     errors = validate_coco(data)
 
-    assert f"Ошибка: у изображения {data["images"][0]["id"]} отсутствует ключ <width>" in errors
+    assert "Ошибка: некорректная структура json файла - изображение не имеет ключ <width> с индексом: 0" in errors
+    assert "Ошибка: изображение содержит некорректный тип данных у ключа width, индекс: 1" in errors
 
 def test_missing_image_id():
     data = {
@@ -133,8 +135,8 @@ def test_missing_image_id():
 
     errors = validate_coco(data)
 
-    assert f"Ошибка: изображение не имеет ключ id, индекс: 0" in errors
-    assert f"Ошибка: у изображения не указано значение id, индекс: 1" in errors
+    assert f"Ошибка: некорректная структура json файла - изображение не имеет ключ <id> с индексом: 0" in errors
+    assert f"Ошибка: изображение не имеет значение ключа <id>, индекс: 1" in errors
 
 def test_zero_image_dimensions():
     data = {
@@ -155,5 +157,34 @@ def test_zero_image_dimensions():
 
     errors = validate_coco(data)
 
-    assert f"Ошибка: у изображения {data["images"][0]["id"]} значение <width> равно нулю" in errors
-    assert f"Ошибка: у изображения {data["images"][1]["id"]} значение <height> равно нулю" in errors
+    assert f"Ошибка: у изображения с индексом {0} значение <width> равно нулю" in errors
+    assert f"Ошибка: у изображения с индексом {1} значение <height> равно нулю" in errors
+
+def test_invalid_bbox_without_image():
+    data = {
+        "images": [],
+        "annotations": [
+            {
+            "id": 1,
+            "image_id": 1,
+            "bbox": [0, 0, -1, 10]
+            }
+        ]
+    }
+
+    errors = validate_coco(data)
+
+    assert f"Ошибка: аннотация {data["annotations"][0]["id"]} ссылается на несуществующее изображение {data["annotations"][0]["image_id"]}" in errors
+    assert f"Ошибка: аннотация {data["annotations"][0]["id"]} содержит некорректный параметр bbox с индексом 2" in errors
+    assert len(errors) == 2
+
+def test_load_coco_valid():
+    path = "example.json"
+    data, error = load_coco(path)
+
+    assert type(data) is dict
+    assert error is None
+    assert "images" in data
+    assert "annotations" in data
+    assert type(data["images"]) is list
+    assert type(data["annotations"]) is list

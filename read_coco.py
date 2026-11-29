@@ -1,95 +1,100 @@
 import json
 import sys
-from validators import get_errors_annotation
+from validators import is_type
+from validators import get_errors_key_value
 from validators import get_errors_resolution
+from validators import get_errors_annotation
 
 # Функция преоброзавния json файла в объекты Python
 def load_coco(path):
     try:
         with open(path, "r", encoding="utf-8") as file:
             data = json.load(file)
-
-        return data
+        return data, None
     except FileNotFoundError:
-        print(f"Ошибка: файл {path} не найден")
+        return None, f"Ошибка: файл {path} не найден"
     except json.JSONDecodeError:
-        print(f"Ошибка: файл {path} поврежден")
+        return None, f"Ошибка: файл {path} поврежден"
 
 # Функция проверки COCO датасета
 def validate_coco(data):
     errors = []
     images_by_id = {}
-    annotations_by_id = []
+    annotations_by_id = set()
 
-    if "images" in data:
-        if data["images"] is not None:
-            for index, image in enumerate(data["images"]):
-                if "id" not in image:
-                    errors.append(f"Ошибка: изображение не имеет ключ id, индекс: {index}")
+    if type(data) is not dict:
+        errors.append(f"Ошибка: тип данных датасета {type(data)}")
+        return errors
 
-                    errors_resolution = get_errors_resolution(index, data["images"])
-                    if errors_resolution:
-                        errors.extend(errors_resolution)
-                elif image["id"] is None:
-                    errors.append(f"Ошибка: у изображения не указано значение id, индекс: {index}")
+    errors_structure_data = get_errors_key_value(0, data, "data", "images", "list")
+    if not errors_structure_data:
+        for index, image in enumerate(data["images"]):
+            image_dict_type = is_type(data["images"], index, "dict")
+            if not image_dict_type:
+                errors.append(f"Ошибка: изображение с индексом {index} другого типа данных")
+                continue
 
-                    errors_resolution = get_errors_resolution(index, data["images"])
-                    if errors_resolution:
-                        errors.extend(errors_resolution)
-                elif image["id"] in images_by_id:
-                    errors.append(f"Ошибка: изображение уже добавлено с id: {image["id"]}")
-                else:
-                    images_by_id[image["id"]] = image
+            errors_id = get_errors_key_value(index, image, "изображение", "id", "int")
+            errors.extend(errors_id)
 
-                    errors_resolution = get_errors_resolution(image["id"], images_by_id)
-                    if errors_resolution:
-                        errors.extend(errors_resolution)
-        else:
-            errors.append(f"Ошибка: в датасете отсутствуют изображения")
+            image_id = index if errors_id else image["id"]
+            
+            if not errors_id and image_id in images_by_id:
+                errors.append(f"Ошибка: изображение уже добавлено с id: {image_id}")
+            elif not errors_id:
+                images_by_id[image_id] = image
+
+            errors_file_name = get_errors_key_value(index, image, "изображение", "file_name", "str")
+            errors.extend(errors_file_name)
+            
+            errors_resolution = get_errors_resolution(image, index)
+            errors.extend(errors_resolution)
     else:
-        errors.append(f"Ошибка: в датасете нет раздела изображений")
+        errors.extend(errors_structure_data)
 
-    if "annotations" in data:
-        if data["annotations"] is not None:
-            for index, annotation in enumerate(data["annotations"]):
-                if "id" not in annotation:
-                    errors.append(f"Ошибка: аннотация не имеет ключ id, индекс: {index}")
+    errors_structure_data = get_errors_key_value(1, data, "data", "annotations", "list")
+    if not errors_structure_data:
+        for index, annotation in enumerate(data["annotations"]):
+            annotation_dict_type = is_type(data["annotations"], index, "dict")
+            if not annotation_dict_type:
+                errors.append(f"Ошибка: аннотация с индексом {index} другого типа данных")
+                continue
 
-                    errors_annotation = get_errors_annotation(annotation, index, images_by_id)
-                    if errors_annotation:
-                        errors.extend(errors_annotation)
-                elif annotation["id"] is None:
-                    errors.append(f"Ошибка: у аннотации не указано значение id, индекс: {index}")
+            errors_id = get_errors_key_value(index, annotation, "аннотация", "id", "int")
+            errors.extend(errors_id)
 
-                    errors_annotation = get_errors_annotation(annotation, index, images_by_id)
-                    if errors_annotation:
-                        errors.extend(errors_annotation)
-                elif annotation["id"] in annotations_by_id:
-                    errors.append(f"Ошибка: аннотация уже добавлена с id: {annotation["id"]}")
-                else:
-                    annotations_by_id.append(annotation["id"])
+            annotation_id = index if errors_id else annotation["id"]
+            errors_annotation = get_errors_annotation(annotation, annotation_id, images_by_id)
 
-                    errors_annotation = get_errors_annotation(annotation, annotation["id"], images_by_id)
-                    if errors_annotation:
-                        errors.extend(errors_annotation)
-        else:
-            errors.append(f"Ошибка: в датасете отсутствуют аннотации")
+            if not errors_id and annotation_id in annotations_by_id:
+                errors.append(f"Ошибка: аннотация уже добавлена с id: {annotation_id}")
+            elif not errors_id:
+                annotations_by_id.add(annotation_id)
+
+            errors.extend(errors_annotation)
     else:
-        errors.append(f"Ошибка: в датасете нет раздела аннотаций")
+        errors.extend(errors_structure_data)
+        return errors
 
     return errors
 
 # Открытие файла через терминал с выводом ошибок датасета
 if __name__ == "__main__":
     if len(sys.argv) == 2:
-        data = load_coco(sys.argv[1])
-    
-        if data is not None:
+        data, error = load_coco(sys.argv[1])
+
+        if error is None:
             errors = validate_coco(data)
             if errors:
                 for error in errors:
                     print(error)
+                sys.exit(1)
             else:
                 print("Проверка завершена, ошибок не обнаружено")
+                sys.exit(0)
+        else:
+            print(error)
+            sys.exit(2)
     else:
-        print("Ошибка: укажите путь к JSON-файлу")
+        print("Ошибка: укажите на JSON-файл")
+        sys.exit(2)
