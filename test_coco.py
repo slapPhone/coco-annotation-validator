@@ -1,5 +1,6 @@
 from read_coco import validate_coco
 from read_coco import load_coco
+from validators import is_valid_box
 
 def test_valid_coco():
     data = {
@@ -188,3 +189,17 @@ def test_load_coco_valid():
     assert "annotations" in data
     assert type(data["images"]) is list
     assert type(data["annotations"]) is list
+
+def test_bbox_large_numbers():
+    image_width = [100, 100, 100, 10**401]
+    image_height = 100
+    width = [20.5, 20.5, 10.5, 10.5]
+    height = 10
+    x = [10, 90, 10**400, 10**400]
+    y = 0
+    result = []
+
+    for index, value in enumerate(image_width):
+        result.append(is_valid_box(value, image_height, x[index], y, width[index], height))
+
+    assert [True, False, False, True] == result

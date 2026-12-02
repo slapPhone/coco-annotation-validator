@@ -15,6 +15,10 @@ def load_coco(path):
         return None, f"Ошибка: файл {path} не найден"
     except json.JSONDecodeError:
         return None, f"Ошибка: файл {path} поврежден"
+    except OSError:
+        return None, f"Ошибка: не удалось прочитать файл {path}"
+    except ValueError:
+        return None, f"Ошибка: не удалось декодировать файл {path}"
 
 # Функция проверки COCO датасета
 def validate_coco(data):

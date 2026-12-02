@@ -1,41 +1,27 @@
 import math
+from fractions import Fraction
 
-# Проверка на числовой тип данных
+# Проверка на ожидаемый тип данных
 def is_type(element, key, expected_type):
-    if expected_type == "int":
-        if isinstance(element[key], int) and not isinstance(element[key], bool):
+    if expected_type == "number":
+        if type(element[key]) is int:
             return True
-    elif expected_type == "number":
-        if isinstance(element[key], (int, float)) and not isinstance(element[key], bool):
-            if math.isfinite(element[key]):
-                return True
+        elif type(element[key]) is float and math.isfinite(element[key]):
+            return True
+    elif expected_type == "int":
+        if type(element[key]) is int:
+            return True
     elif expected_type == "str":
-        if isinstance(element[key], str):
+        if type(element[key]) is str:
             return True
     elif expected_type == "list":
-        if isinstance(element[key], list):
+        if type(element[key]) is list:
             return True
-    elif expected_type == "dict":
-        if isinstance(element[key], dict):
+    elif expected_type == "dict": 
+        if type(element[key]) is dict:
             return True
      
     return False
-
-# Проверка геометрии бокса
-def is_valid_box(image_width, image_height, x, y, width, height):
-    if image_width <= 0 or image_height <= 0:
-        return False
-
-    if x < 0 or y < 0:
-        return False
-
-    if width <= 0 or height <= 0:
-        return False
-
-    if x + width > image_width or y + height > image_height:
-        return False
-
-    return True
 
 # Проверка значения ключа на наличие и тип данных
 def get_errors_key_value(element_id, element, element_name, key, key_type):
@@ -111,3 +97,19 @@ def get_errors_bbox(annotation, annotation_id):
                 errors.append(f"Ошибка: аннотация {annotation_id} содержит параметр нечислового типа данных bbox с индексом {index}")
 
     return errors
+
+# Проверка геометрии бокса
+def is_valid_box(image_width, image_height, x, y, width, height):
+    if image_width <= 0 or image_height <= 0:
+        return False
+
+    if x < 0 or y < 0:
+        return False
+
+    if width <= 0 or height <= 0:
+        return False
+
+    if Fraction(x) + Fraction(width) > image_width or Fraction(y) + Fraction(height) > image_height:
+        return False
+
+    return True
